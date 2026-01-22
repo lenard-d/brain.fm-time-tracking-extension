@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Brain.fm Time Tracker Extension",
+  "version": "0.1.0",
+  "description": "Tracks active listening time on brain.fm and shows persistent stats.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://brain.fm/*",
+    "https://www.brain.fm/*",
+    "https://my.brain.fm/*"
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "Brain.fm Time Tracker Extension",
+    "default_icon": {
+      "16": "assets/icon.png",
+      "48": "assets/icon.png",
+      "128": "assets/icon.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon.png",
+    "48": "assets/icon.png",
+    "128": "assets/icon.png"
+  },
+  "background": {
+    "service_worker": "src/background/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://brain.fm/*",
+        "https://www.brain.fm/*",
+        "https://my.brain.fm/*"
+      ],
+      "js": ["src/shared/storage.js", "src/content/content.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

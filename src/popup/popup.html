@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="popup.css" />
+    <title>Brain.fm Tracking</title>
+  </head>
+  <body>
+    <div class="container">
+      <header class="hero">
+        <h1 class="hero-label">Total Focus Time</h1>
+        <div class="hero-time" id="totalTime">00:00:00</div>
+        <div class="hero-badge" id="streakBadge">
+           <span class="streak-icon">🔥</span>
+           <span id="streakCount">0</span> day streak
+        </div>
+      </header>
+
+      <section class="stats-overview">
+         <div class="mini-stat">
+            <span class="mini-label">Today</span>
+            <span class="mini-value" id="todayTime">0h 0m</span>
+         </div>
+         <div class="mini-stat">
+            <span class="mini-label">Daily Avg</span>
+            <span class="mini-value" id="dailyAvg">0h 0m</span>
+         </div>
+      </section>
+
+      <section class="heatmap-section">
+        <div id="heatmap" class="heatmap-grid"></div>
+      </section>
+
+      <section class="settings-section">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Override Timer</span>
+            <span class="setting-desc">Replace infinite timer with total time</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="overrideToggle">
+            <span class="slider round"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Floating Timer</span>
+            <span class="setting-desc">Show mini timer in bottom right</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="floatingToggle">
+            <span class="slider round"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-title">Debug Panel</span>
+            <span class="setting-desc">Show technical details</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="debugToggle">
+            <span class="slider round"></span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <script src="../shared/storage.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

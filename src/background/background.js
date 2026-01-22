@@ -1,0 +1,60 @@
+importScripts("../shared/storage.js");
+
+const pendingAdds = {};
+let lastFlushMs = 0;
+const FLUSH_INTERVAL_MS = 10000;
+
+function updateStreak(dailyTotals, streak, dateKey) {
+  const lastActive = streak.lastActiveDate;
+  if (!lastActive) {
+    return { count: 1, lastActiveDate: dateKey };
+  }
+  if (dateKey === lastActive) {
+    return streak;
+  }
+  const last = new Date(lastActive + "T00:00:00Z");
+  const current = new Date(dateKey + "T00:00:00Z");
+  const diffDays = Math.floor((current - last) / 86400000);
+  if (diffDays === 1) {
+    return { count: streak.count + 1, lastActiveDate: dateKey };
+  }
+  return { count: 1, lastActiveDate: dateKey };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== "brainfm_tick") return;
+  const seconds = Number(message.seconds || 0);
+  if (!seconds) return;
+  const dateKey = BrainFmStorage.todayKey();
+  pendingAdds[dateKey] = (pendingAdds[dateKey] || 0) + seconds;
+  maybeFlush();
+});
+
+function maybeFlush() {
+  const now = Date.now();
+  if (now - lastFlushMs < FLUSH_INTERVAL_MS) {
+    return;
+  }
+  lastFlushMs = now;
+  flushPending();
+}
+
+function flushPending() {
+  const entries = Object.entries(pendingAdds);
+  if (entries.length === 0) {
+    return;
+  }
+  BrainFmStorage.getStats().then((stats) => {
+    entries.forEach(([dateKey, seconds]) => {
+      const current = Number(stats.dailyTotals[dateKey] || 0);
+      stats.dailyTotals[dateKey] = current + Number(seconds);
+    });
+    const latestKey = BrainFmStorage.todayKey();
+    if (latestKey) {
+      stats.streak = updateStreak(stats.dailyTotals, stats.streak, latestKey);
+    }
+    BrainFmStorage.setStats(stats).then(() => {
+      entries.forEach(([dateKey]) => delete pendingAdds[dateKey]);
+    });
+  });
+}
