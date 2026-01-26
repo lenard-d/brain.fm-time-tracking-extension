@@ -1,6 +1,7 @@
 (() => {
   const TIMER_UPDATE_MS = 1000;
   const FLUSH_INTERVAL_MS = 10000;
+  const AUDIO_GRACE_MS = 5000;
   const MODE_UPDATE_MS = 3000;
   const UI_RETRY_MS = 2000;
   const STYLE_TAG_ID = "brainfm-ext-style";
@@ -15,6 +16,8 @@
   let lastTickMs = Date.now();
   let lastSentMs = 0;
   let pendingSeconds = 0;
+  let carryMs = 0;
+  let lastAudioSeenMs = 0;
   let wasListening = false;
   let currentSettings = {
     overrideInfinite: true,
@@ -95,21 +98,28 @@
 
   function tick() {
     const now = Date.now();
-    const elapsedSeconds = Math.floor((now - lastTickMs) / 1000);
-    if (elapsedSeconds <= 0) return;
-    
+    const elapsedMs = now - lastTickMs;
+    if (elapsedMs <= 0) return;
+
     lastTickMs = now;
 
-    const isListening = isAudioPlaying();
+    const isListening = isAudioPlaying(now);
     if (!isListening) {
       if (wasListening && pendingSeconds > 0) {
         saveProgress();
       }
       wasListening = false;
+      carryMs = 0;
       return;
     }
 
     wasListening = true;
+    carryMs += elapsedMs;
+
+    const elapsedSeconds = Math.floor(carryMs / 1000);
+    if (elapsedSeconds <= 0) return;
+
+    carryMs -= elapsedSeconds * 1000;
     totalSeconds += elapsedSeconds;
     pendingSeconds += elapsedSeconds;
 
@@ -127,10 +137,20 @@
     pendingSeconds = 0;
   }
 
-  function isAudioPlaying() {
+  function isAudioPlaying(now) {
     const audio = document.querySelector("audio");
-    if (!audio) return false;
-    return !audio.paused && !audio.ended && audio.currentTime > 0;
+    if (!audio) {
+      return lastAudioSeenMs > 0 && now - lastAudioSeenMs <= AUDIO_GRACE_MS;
+    }
+
+    const playing = !audio.paused && !audio.ended && audio.currentTime > 0;
+    if (playing) {
+      lastAudioSeenMs = now;
+      return true;
+    }
+
+    lastAudioSeenMs = 0;
+    return false;
   }
 
   // --- UI & Rendering ---
