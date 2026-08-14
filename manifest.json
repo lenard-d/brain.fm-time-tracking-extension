@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Brain.fm Time Tracker Extension",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Tracks active listening time on brain.fm and shows persistent stats.",
   "browser_specific_settings": {
     "gecko": {
@@ -45,7 +45,11 @@
         "https://www.brain.fm/*",
         "https://my.brain.fm/*"
       ],
-      "js": ["src/shared/storage.js", "src/content/content.js"],
+      "js": [
+        "src/shared/storage.js",
+        "src/content/mode-detection.js",
+        "src/content/content.js"
+      ],
       "css": ["src/content/content.css"],
       "run_at": "document_idle"
     }

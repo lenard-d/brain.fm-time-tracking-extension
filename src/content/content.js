@@ -172,15 +172,7 @@
 
   function findCenterTimerModeText() {
     const centerTimer = document.querySelector('[data-testid="centerTimer"]');
-    if (!centerTimer) return null;
-    
-    // Check for "Infinite Play" text inside
-    const textContent = centerTimer.textContent || "";
-    if (textContent.toLowerCase().includes("infinite")) return "Infinite Play";
-    if (textContent.toLowerCase().includes("countdown")) return "Countdown";
-    if (textContent.toLowerCase().includes("timer")) return "Timer";
-    
-    return null;
+    return BrainFmModeDetection.findCenterTimerModeText(centerTimer);
   }
 
   function ensureStyleTag() {
