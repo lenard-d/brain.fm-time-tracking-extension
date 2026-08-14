@@ -1,6 +1,6 @@
 # Brain.fm Time Tracker Extension
 
-A minimalist Chrome extension that transforms Brain.fm into a serious productivity tracker. It tracks your actual deep work time, gamifies your consistency, and integrates seamlessly into the Brain.fm UI.
+A minimalist Chrome and Firefox extension that transforms Brain.fm into a serious productivity tracker. It tracks your actual deep work time, gamifies your consistency, and integrates seamlessly into the Brain.fm UI.
 
 ![Icon](assets/icon.png)
 
@@ -22,13 +22,42 @@ A minimalist Chrome extension that transforms Brain.fm into a serious productivi
 - **Floating Timer**: A subtle, native-looking timer positioned above the "Week Streak" component (visible in all modes, including Countdown).
 - **Tab Title Sync**: Updates the browser tab title to `brain.fm (HH:MM:SS)` so you can see your progress even when working in other tabs.
 
-## 🛠️ Installation (Developer Mode)
+## 🛠️ Installation
 
-1. Clone or download this repository.
-2. Open Chrome and navigate to `chrome://extensions`.
-3. Enable **Developer mode** in the top right corner.
-4. Click **Load unpacked**.
-5. Select the folder containing this extension.
+Clone or download this repository. Chrome, Firefox, and Zen use the same source files and `manifest.json`; no browser-specific copy is required.
+
+### Chrome / Chromium
+
+1. Open `chrome://extensions`.
+2. Enable **Developer mode** in the top right corner.
+3. Click **Load unpacked**.
+4. Select this repository folder.
+
+### Firefox / Zen (temporary development install)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on**.
+3. Select this repository's `manifest.json`.
+
+This installation is removed when the browser restarts.
+
+### Firefox / Zen (packaged XPI)
+
+Build the extension with Mozilla's `web-ext` tooling:
+
+```bash
+npx --yes web-ext build \
+  --source-dir . \
+  --artifacts-dir web-ext-artifacts \
+  --overwrite-dest \
+  --filename brainfm-time-tracker.xpi
+```
+
+In a Firefox or Zen build that permits unsigned developer add-ons, open `about:addons`, choose **Tools for all add-ons → Install Add-on From File**, and select the generated XPI. Normal Firefox release builds require the XPI to be signed by Mozilla for permanent installation.
+
+## 🔄 Browser Data
+
+Tracking data is stored separately in each browser profile and is not synchronized automatically. Moving from Chrome or Arc to Firefox or Zen therefore requires a one-time migration of the `brainfm_stats` extension-storage entry. The extension currently has no built-in import/export screen.
 
 ## ⚙️ Settings
 
@@ -39,6 +68,6 @@ Click the extension icon to toggle features:
 
 ## 🔒 Privacy
 
-**Local First**: No data is sent to any external server. Your focus stats live 100% on your machine in `chrome.storage.local`.
+**Local First**: No data is sent to any external server. Your focus stats live 100% on your machine in the browser's local extension storage.
 
 ---

@@ -1,6 +1,6 @@
 (() => {
   const TIMER_UPDATE_MS = 1000;
-  const FLUSH_INTERVAL_MS = 10000;
+  const FLUSH_INTERVAL_MS = 1000;
   const AUDIO_GRACE_MS = 5000;
   const MODE_UPDATE_MS = 3000;
   const UI_RETRY_MS = 2000;
@@ -12,11 +12,10 @@
     UNKNOWN: "unknown"
   };
 
-  let totalSeconds = 0;
+  let totalMs = 0;
   let lastTickMs = Date.now();
   let lastSentMs = 0;
-  let pendingSeconds = 0;
-  let carryMs = 0;
+  let pendingMs = 0;
   let lastAudioSeenMs = 0;
   let wasListening = false;
   let currentSettings = {
@@ -50,6 +49,17 @@
     // Handle visibility changes to ensure title is correct when returning/leaving
     document.addEventListener("visibilitychange", () => {
         renderTimer();
+        if (document.visibilityState === "hidden") {
+          saveProgress();
+        }
+    });
+
+    window.addEventListener("pagehide", () => {
+      saveProgress();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      saveProgress();
     });
   }
 
@@ -91,7 +101,8 @@
 
   function hydrateTotal() {
     BrainFmStorage.getStats().then((stats) => {
-      totalSeconds = Object.values(stats.dailyTotals).reduce((sum, v) => sum + Number(v || 0), 0);
+      const totalSeconds = Object.values(stats.dailyTotals).reduce((sum, v) => sum + Number(v || 0), 0);
+      totalMs = totalSeconds * 1000;
       renderTimer();
     });
   }
@@ -105,36 +116,40 @@
 
     const isListening = isAudioPlaying(now);
     if (!isListening) {
-      if (wasListening && pendingSeconds > 0) {
+      if (wasListening) {
         saveProgress();
       }
       wasListening = false;
-      carryMs = 0;
+      pendingMs = 0;
       return;
     }
 
     wasListening = true;
-    carryMs += elapsedMs;
+    totalMs += elapsedMs;
+    pendingMs += elapsedMs;
 
-    const elapsedSeconds = Math.floor(carryMs / 1000);
-    if (elapsedSeconds <= 0) return;
-
-    carryMs -= elapsedSeconds * 1000;
-    totalSeconds += elapsedSeconds;
-    pendingSeconds += elapsedSeconds;
-
-    if (now - lastSentMs >= FLUSH_INTERVAL_MS && pendingSeconds > 0) {
+    if (now - lastSentMs >= FLUSH_INTERVAL_MS) {
       saveProgress();
       lastSentMs = now;
     }
   }
 
   function saveProgress() {
-    chrome.runtime.sendMessage({
-      type: "brainfm_tick",
-      seconds: pendingSeconds
-    });
-    pendingSeconds = 0;
+    try {
+      const runtime = chrome?.runtime;
+      if (!runtime || !runtime.id) {
+        return;
+      }
+      const secondsToSend = Math.floor(pendingMs / 1000);
+      if (secondsToSend <= 0) return;
+      pendingMs -= secondsToSend * 1000;
+      runtime.sendMessage({
+        type: "brainfm_tick",
+        seconds: secondsToSend
+      });
+    } catch (err) {
+      // Extension reloaded/disabled; avoid crashing content script.
+    }
   }
 
   function isAudioPlaying(now) {
@@ -304,7 +319,7 @@
   }
 
   function renderTimer() {
-    const formatted = formatTime(totalSeconds);
+    const formatted = formatTime(Math.floor(totalMs / 1000));
     const centerModeText = updateModeCache(); // Update and get cached mode
     const isInfinite = centerModeText === "Infinite Play";
     

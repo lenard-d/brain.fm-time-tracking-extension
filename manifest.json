@@ -1,8 +1,16 @@
 {
   "manifest_version": 3,
   "name": "Brain.fm Time Tracker Extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tracks active listening time on brain.fm and shows persistent stats.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "brainfm-time-tracker@lenard.local",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "permissions": ["storage"],
   "host_permissions": [
     "https://brain.fm/*",
@@ -13,18 +21,22 @@
     "default_popup": "src/popup/popup.html",
     "default_title": "Brain.fm Time Tracker Extension",
     "default_icon": {
-      "16": "assets/icon.png",
-      "48": "assets/icon.png",
-      "128": "assets/icon.png"
+      "16": "assets/icon-16.png",
+      "48": "assets/icon-48.png",
+      "128": "assets/icon-128.png"
     }
   },
   "icons": {
-    "16": "assets/icon.png",
-    "48": "assets/icon.png",
-    "128": "assets/icon.png"
+    "16": "assets/icon-16.png",
+    "48": "assets/icon-48.png",
+    "128": "assets/icon-128.png"
   },
   "background": {
-    "service_worker": "src/background/background.js"
+    "service_worker": "src/background/background.js",
+    "scripts": [
+      "src/shared/storage.js",
+      "src/background/background.js"
+    ]
   },
   "content_scripts": [
     {

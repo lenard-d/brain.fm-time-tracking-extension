@@ -1,4 +1,8 @@
-importScripts("../shared/storage.js");
+// Chrome runs this file as a service worker, while Firefox loads it after
+// storage.js as a background script. importScripts only exists in the worker.
+if (typeof importScripts === "function") {
+  importScripts("../shared/storage.js");
+}
 
 const pendingAdds = {};
 let lastFlushMs = 0;
