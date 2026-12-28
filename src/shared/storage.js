@@ -2,6 +2,9 @@ const BrainFmStorage = (() => {
   const STORAGE_KEY = "brainfm_stats";
   const BACKUP_FORMAT = "brainfm-time-tracker-backup";
   const BACKUP_VERSION = 1;
+  // A day can be longer than 24 hours, for example with two open tabs. A value
+  // far above that is damage, and an import can never lower it again.
+  const MAX_DAY_SECONDS = 7 * 86400;
 
   function _todayKey(date = new Date()) {
     return date.toISOString().slice(0, 10);
@@ -29,8 +32,13 @@ const BrainFmStorage = (() => {
   }
 
   function getStats() {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       chrome.storage.local.get([STORAGE_KEY], (result) => {
+        const error = chrome.runtime.lastError;
+        if (error) {
+          reject(new Error(`The browser could not read the data: ${error.message}`));
+          return;
+        }
         resolve(_normalizeStats(result[STORAGE_KEY]));
       });
     });
@@ -47,8 +55,12 @@ const BrainFmStorage = (() => {
   }
 
   function setStats(stats) {
-    return new Promise((resolve) => {
-      chrome.storage.local.set({ [STORAGE_KEY]: stats }, () => resolve());
+    return new Promise((resolve, reject) => {
+      chrome.storage.local.set({ [STORAGE_KEY]: stats }, () => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(`The browser could not save the data: ${error.message}`));
+        else resolve();
+      });
     });
   }
 
@@ -137,7 +149,7 @@ const BrainFmStorage = (() => {
       typeof totals === "object" &&
       !Array.isArray(totals) &&
       Object.entries(totals).every(
-        ([key, seconds]) => _isDateKey(key) && Number.isFinite(seconds) && seconds >= 0
+        ([key, seconds]) => _isDateKey(key) && Number.isFinite(seconds) && seconds >= 0 && seconds <= MAX_DAY_SECONDS
       );
     if (!isValid) {
       throw new Error("This backup is damaged. No data was changed.");

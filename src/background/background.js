@@ -56,5 +56,10 @@ function flushPending() {
       stats.dailyTotals[dateKey] = current + Number(seconds);
     });
     stats.streak = updateStreak(stats.dailyTotals, stats.streak, BrainFmStorage.todayKey());
+  }).catch(() => {
+    // Nothing was saved. Keep the time for the next write.
+    entries.forEach(([dateKey, seconds]) => {
+      pendingAdds[dateKey] = (pendingAdds[dateKey] || 0) + seconds;
+    });
   });
 }

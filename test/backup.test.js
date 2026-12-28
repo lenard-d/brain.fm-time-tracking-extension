@@ -10,6 +10,8 @@ const SRC = path.join(__dirname, "..", "src");
 function loadExtension(dailyTotals = {}, scripts = ["shared/storage.js"]) {
   let stored = { brainfm_stats: { dailyTotals, streak: { count: 0, lastActiveDate: null }, settings: { showDebug: true } } };
   const listeners = [];
+  const runtime = { onMessage: { addListener: (listener) => listeners.push(listener) } };
+  let failWrites = false;
   const self = {};
   const context = vm.createContext({
     self,
@@ -18,16 +20,23 @@ function loadExtension(dailyTotals = {}, scripts = ["shared/storage.js"]) {
       storage: {
         local: {
           get: (_keys, done) => setTimeout(() => done(structuredClone(stored)), 1),
-          set: (value, done) => setTimeout(() => { stored = structuredClone(value); done(); }, 1)
+          set: (value, done) => setTimeout(() => {
+            if (failWrites) runtime.lastError = { message: "disk full" };
+            else stored = structuredClone(value);
+            done();
+            delete runtime.lastError;
+          }, 1)
         }
       },
-      runtime: { onMessage: { addListener: (listener) => listeners.push(listener) } }
+      runtime
     }
   });
   scripts.forEach((script) => vm.runInContext(fs.readFileSync(path.join(SRC, script), "utf8"), context));
   return {
     storage: self.BrainFmStorage,
     stats: () => stored.brainfm_stats,
+    skipTime: (ms) => vm.runInContext(`{ const now = Date.now; Date.now = () => now() + ${ms}; }`, context),
+    failWrites: (value) => { failWrites = value; },
     tick: (seconds) => listeners.forEach((listener) => listener({ type: "brainfm_tick", seconds }))
   };
 }
@@ -82,7 +91,7 @@ test("rejects files that are not a valid backup", () => {
   assert.throws(() => storage.parseBackup("null"), /not a backup/);
   assert.throws(() => storage.parseBackup('{"dailyTotals":{}}'), /not a backup/);
   assert.throws(() => storage.parseBackup(backup({}, { version: 2 })), /different version/);
-  for (const damaged of [undefined, null, [], { "2026-02-30": 5 }, { today: 5 }, { "2026-03-01": -5 }, { "2026-03-01": "5" }]) {
+  for (const damaged of [undefined, null, [], { "2026-02-30": 5 }, { today: 5 }, { "2026-03-01": -5 }, { "2026-03-01": "5" }, { "2026-03-01": 1e300 }]) {
     assert.throws(() => storage.parseBackup(backup(damaged)), /damaged/);
   }
 });
@@ -96,4 +105,19 @@ test("keeps an import and listening time that are saved at the same moment", asy
   const { dailyTotals } = browser.stats();
   assert.equal(dailyTotals["2026-03-01"], 3600);
   assert.equal(dailyTotals[browser.storage.todayKey()], 30);
+});
+
+test("reports a failed write and keeps later writes and pending time", async () => {
+  const browser = loadExtension({}, ["shared/storage.js", "background/background.js"]);
+  browser.failWrites(true);
+  browser.tick(30);
+  await assert.rejects(browser.storage.importTotals({ "2026-03-01": 3600 }), /could not save.*disk full/);
+  browser.failWrites(false);
+  await browser.storage.importTotals({ "2026-03-01": 3600 });
+  assert.equal(browser.stats().dailyTotals["2026-03-01"], 3600);
+
+  browser.skipTime(11000);
+  browser.tick(1);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(browser.stats().dailyTotals[browser.storage.todayKey()], 31);
 });
