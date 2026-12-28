@@ -48,17 +48,18 @@ function flushPending() {
   if (entries.length === 0) {
     return;
   }
-  BrainFmStorage.getStats().then((stats) => {
+  // Clear first, so that ticks that arrive during the write are kept.
+  entries.forEach(([dateKey]) => delete pendingAdds[dateKey]);
+  BrainFmStorage.updateStats((stats) => {
     entries.forEach(([dateKey, seconds]) => {
       const current = Number(stats.dailyTotals[dateKey] || 0);
       stats.dailyTotals[dateKey] = current + Number(seconds);
     });
-    const latestKey = BrainFmStorage.todayKey();
-    if (latestKey) {
-      stats.streak = updateStreak(stats.dailyTotals, stats.streak, latestKey);
-    }
-    BrainFmStorage.setStats(stats).then(() => {
-      entries.forEach(([dateKey]) => delete pendingAdds[dateKey]);
+    stats.streak = updateStreak(stats.dailyTotals, stats.streak, BrainFmStorage.todayKey());
+  }).catch(() => {
+    // Nothing was saved. Keep the time for the next write.
+    entries.forEach(([dateKey, seconds]) => {
+      pendingAdds[dateKey] = (pendingAdds[dateKey] || 0) + seconds;
     });
   });
 }
