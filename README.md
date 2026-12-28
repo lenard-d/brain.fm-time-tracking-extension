@@ -57,7 +57,15 @@ In a Firefox or Zen build that permits unsigned developer add-ons, open `about:a
 
 ## 🔄 Browser Data
 
-Tracking data is stored separately in each browser profile and is not synchronized automatically. Moving from Chrome or Arc to Firefox or Zen therefore requires a one-time migration of the `brainfm_stats` extension-storage entry. The extension currently has no built-in import/export screen.
+Tracking data is stored separately in each browser profile and is not synchronized automatically.
+
+To back up your data or move it to another browser:
+
+1. Click the extension icon and open **Back up or move your data**.
+2. Click **Save backup file**. The file contains the listening time of each day. It does not contain the settings.
+3. Open the same page in the other browser and choose the file under **Import a backup**.
+
+The import keeps the larger total of each day. It never lowers a total, and you can import the same file again without counting time twice. If you listened in both browsers on the same day, only the larger total of that day remains.
 
 ## ⚙️ Settings
 

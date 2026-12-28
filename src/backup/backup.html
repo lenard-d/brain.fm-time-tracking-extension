@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="backup.css" />
+    <title>Back up or move your data</title>
+  </head>
+  <body>
+    <main>
+      <h1>Back up or move your data</h1>
+
+      <section>
+        <h2>Save a backup</h2>
+        <p id="summary"></p>
+        <button id="exportButton" type="button">Save backup file</button>
+      </section>
+
+      <section>
+        <h2>Import a backup</h2>
+        <p>
+          The import keeps the larger total of each day. It never lowers a
+          total, so you can import the same file again.
+        </p>
+        <label for="importFile">Backup file</label>
+        <input id="importFile" type="file" accept=".json,application/json" />
+        <p id="importResult" role="status"></p>
+      </section>
+    </main>
+
+    <script src="../shared/storage.js"></script>
+    <script src="backup.js"></script>
+  </body>
+</html>
